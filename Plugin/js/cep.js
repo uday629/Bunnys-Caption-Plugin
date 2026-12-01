@@ -25,10 +25,15 @@ var DIRS = {
 Object.keys(DIRS).forEach(function (k) { try { fs.mkdirSync(DIRS[k], { recursive: true }); } catch (e) { /* exists */ } });
 
 // Load jsx/host.jsx again and report why it failed, if it does.
+// In After Effects the AE host is loaded by its absolute path too: host.jsx finds it from $.fileName, which is not
+// always the jsx folder, and when that lookup fails the Premiere functions answer instead ("Open a sequence first").
 var HOST_FILE = path.join(EXT_ROOT, 'jsx', 'host.jsx').replace(/\\/g, '/');
+var AE_HOST_FILE = path.join(EXT_ROOT, 'jsx', 'host_ae.jsx').replace(/\\/g, '/');
 function reloadHost() {
     return new Promise(function (resolve) {
-        var s = 'try{$.evalFile(new File(' + JSON.stringify(HOST_FILE) + '));"ok"}catch(e){"host.jsx line "+e.line+": "+e.message}';
+        var s = 'try{$.evalFile(new File(' + JSON.stringify(HOST_FILE) + '));' +
+            (APP === 'AEFT' ? '$.evalFile(new File(' + JSON.stringify(AE_HOST_FILE) + '));' : '') +
+            '"ok"}catch(e){"jsx line "+e.line+": "+e.message}';
         window.__adobe_cep__.evalScript(s, function (r) { resolve(r); });
     });
 }
@@ -136,7 +141,9 @@ function host(fn, arg) {
 // Arguments are JSON-encoded into one string literal.
 function call(fn, arg, retried) {
     return new Promise(function (resolve, reject) {
-        var call = '(typeof BC==="undefined")?"__NO_BC__":BC.' + fn + '(' + (arg === undefined ? '' : JSON.stringify(JSON.stringify(arg))) + ')';
+        // In After Effects BC must be the AE host (it is marked isAE); otherwise load the host again
+        var missing = APP === 'AEFT' ? '(typeof BC==="undefined"||BC.isAE!==true)' : '(typeof BC==="undefined")';
+        var call = missing + '?"__NO_BC__":BC.' + fn + '(' + (arg === undefined ? '' : JSON.stringify(JSON.stringify(arg))) + ')';
         if (!window.__adobe_cep__) { reject(new Error('Not running inside Premiere Pro or After Effects.')); return; }
         window.__adobe_cep__.evalScript(call, function (res) {
             if (res === '__NO_BC__' && !retried) {

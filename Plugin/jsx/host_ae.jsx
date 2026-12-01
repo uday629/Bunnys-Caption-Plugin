@@ -547,6 +547,7 @@ var BC = (function () {
         ping: ping, info: info, exportAudio: exportAudio, pickTrack: pickTrack, insert: insert,
         lyricsRead: lyricsRead, lyricsSet: lyricsSet,
         readSelection: readSelection, saveProject: saveProject, convertClips: convertClips, applyToSelection: applyToSelection, updateClips: updateClips,
-        removeCaptions: removeCaptions, removeClips: removeClips, premiereUndo: premiereUndo, undoIndex: undoIndex, unswap: unswap, selfTest: selfTest
+        removeCaptions: removeCaptions, removeClips: removeClips, premiereUndo: premiereUndo, undoIndex: undoIndex, unswap: unswap, selfTest: selfTest,
+        isAE: true
     };
 })();
